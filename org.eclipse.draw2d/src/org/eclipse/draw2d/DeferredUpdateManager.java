@@ -48,7 +48,7 @@ public class DeferredUpdateManager extends UpdateManager {
 		}
 	}
 
-	private static final boolean SPARSE_NATIVE_DAMAGE = Boolean.getBoolean("draw2d.native.sparseDamage");
+	private static final boolean SPARSE_NATIVE_DAMAGE = Boolean.getBoolean("draw2d.native.sparseDamage"); //$NON-NLS-1$
 	private Rectangle damage;
 	private NativeDamageRegions nativeDamage;
 	private Map<IFigure, Rectangle> dirtyRegions = new HashMap<>();
