@@ -757,11 +757,11 @@ public class MarqueeSelectionTool extends AbstractTool {
 	 * MarqueeSelectionTools.
 	 *
 	 * @param marqueeRectangleFigureCreator the creator object, must not be null
-	 * @since 3.26
+	 * @since 3.27
 	 */
 	public static void setGlobalMarqueeRectangleFigureCreator(
 			Supplier<? extends IFigure> marqueeRectangleFigureCreator) {
-		Objects.nonNull(marqueeRectangleFigureCreator);
+		Objects.requireNonNull(marqueeRectangleFigureCreator);
 		globalMarqueeRectangleFigureCreator = marqueeRectangleFigureCreator;
 	}
 
@@ -772,10 +772,9 @@ public class MarqueeSelectionTool extends AbstractTool {
 	 * @param marqueeRectangleFigureCreator the creator object, null if the global
 	 *                                      marqueeRectangleFigureCreator should be
 	 *                                      used
-	 * @since 3.26
+	 * @since 3.27
 	 */
 	public void setMarqueeRectangleFigureCreator(Supplier<? extends IFigure> marqueeRectangleFigureCreator) {
-		Objects.nonNull(marqueeRectangleFigureCreator);
 		this.marqueeRectangleFigureCreator = marqueeRectangleFigureCreator;
 	}
 
