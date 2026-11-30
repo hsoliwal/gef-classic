@@ -761,7 +761,7 @@ public class MarqueeSelectionTool extends AbstractTool {
 	 */
 	public static void setGlobalMarqueeRectangleFigureCreator(
 			Supplier<? extends IFigure> marqueeRectangleFigureCreator) {
-		Objects.nonNull(marqueeRectangleFigureCreator);
+		Objects.requireNonNull(marqueeRectangleFigureCreator);
 		globalMarqueeRectangleFigureCreator = marqueeRectangleFigureCreator;
 	}
 
@@ -775,7 +775,6 @@ public class MarqueeSelectionTool extends AbstractTool {
 	 * @since 3.27
 	 */
 	public void setMarqueeRectangleFigureCreator(Supplier<? extends IFigure> marqueeRectangleFigureCreator) {
-		Objects.nonNull(marqueeRectangleFigureCreator);
 		this.marqueeRectangleFigureCreator = marqueeRectangleFigureCreator;
 	}
 
