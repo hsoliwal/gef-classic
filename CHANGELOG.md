@@ -32,9 +32,18 @@
 - **Three adopted upstream pull requests are still open upstream** (#992,
   #1084, #1121). If upstream merges them in a different form, the fork and
   upstream will differ.
-- **Version numbers can collide with upstream.** The fork keeps upstream's
-  `org.eclipse.*` bundle names and its 3.30 versions; a future upstream 3.30.0
-  release would carry the same feature versions with different content.
+- **Version numbers collide with upstream.** The fork keeps upstream's
+  `org.eclipse.*` bundle names.
+  - **Bundle:** the fork's `org.eclipse.gef` 3.27.0 (#48) adds the
+    `MarqueeSelectionTool` creator API. Upstream `master` has also raised
+    `org.eclipse.gef` to 3.27.0 (`a1f94cf9a5`, 2026-11-18), for different API:
+    `HierarchicalGridLayer.setLineWidth`, `setMajorAlpha` and `setMinorAlpha`,
+    all `@since 3.27`. The same bundle version therefore carries different API.
+    The open upstream sync #49 would bring upstream's setters in, so that the
+    fork's 3.27.0 would carry both APIs.
+  - **Features:** the fork keeps upstream's 3.30 versions, so a future upstream
+    3.30.0 release would carry the same feature versions with different
+    content.
 - **No API analysis gate.** The build runs only the p2
   `compare-version-with-baselines` check, which does not check `@since` tags or
   minor bumps for new API.
@@ -50,8 +59,8 @@ These are owner decisions. These notes do not decide them.
 - **Adopted upstream pull requests.** Whether to ship #992 (print scale), #1084
   (Zest image registry) and #1121 (marquee creator API) while they are still
   open upstream.
-- **Release name, update site and versions**, given the collision with a
-  future upstream 3.30.0 release described above.
+- **Release name, update site and versions**, given the bundle and feature
+  version collisions with upstream described above.
 - **Defaults.** Whether to make the Draw2d viewport mode or sparse native
   repaint a default. Both are off on `master`.
 - **Upstream sync.** Whether to merge the 4 newer upstream commits before
@@ -75,21 +84,25 @@ These are owner decisions. These notes do not decide them.
 - **Not yet in the fork:** 4 later upstream commits (`a1f94cf9a5`,
   `7c44156d44`, `c376f589a0`, `a3e0737368`, committed 2026-11-18 to
   2026-11-29), including new `HierarchicalGridLayer` setters for the line width
-  and for the major and minor alpha. #49 proposes to merge them.
+  and for the major and minor alpha, and upstream's own raise of
+  `org.eclipse.gef` to 3.27.0. #49 proposes to merge them.
 - **Requirements** are unchanged: the bundles keep `JavaSE-17`, and Draw2d
   accepts SWT 3.126 or later. CI builds and tests on Java 21 and 25.
 
 ## Versions
 
-| Bundle or feature | Released in 3.29.0 | Upstream base | Fork `master` |
-|---|---|---|---|
-| `org.eclipse.draw2d` | 3.23.100 | 3.24.0 | 3.24.0 |
-| `org.eclipse.gef` | 3.26.100 | 3.26.200 | **3.27.0** (#48) |
-| `org.eclipse.zest.core` | 1.19.0 | 1.19.100 | 1.19.100 |
-| All 7 features | 3.29.0 | 3.30.0 | 3.30.0 |
+| Bundle or feature | Released in 3.29.0 | Upstream base | Upstream `master` (`a3e0737368`) | Fork `master` |
+|---|---|---|---|---|
+| `org.eclipse.draw2d` | 3.23.100 | 3.24.0 | 3.24.0 | 3.24.0 |
+| `org.eclipse.gef` | 3.26.100 | 3.26.200 | 3.27.0 | **3.27.0** (#48) |
+| `org.eclipse.zest.core` | 1.19.0 | 1.19.100 | 1.19.100 | 1.19.100 |
+| All 7 features | 3.29.0 | 3.30.0 | 3.30.0 | 3.30.0 |
 
 - #48 raised `org.eclipse.gef` to 3.27.0 for the new public API in
   `MarqueeSelectionTool`, and changed its `@since` tags from 3.26 to 3.27.
+- Upstream raised `org.eclipse.gef` to 3.27.0 separately (`a1f94cf9a5`), for
+  the `HierarchicalGridLayer` setters. The two 3.27.0 bundles carry different
+  API until #49 or a later sync merges them.
 - Draw2d needs no minor bump: its only new API in this stream,
   `Label.setIconSize` (`@since 3.24`), comes from upstream.
 - Zest core needs no minor bump: its new classes are in
@@ -222,11 +235,13 @@ No other public or protected API was added, removed or changed:
 
 ## Build changes
 
-- **Target platform environment (#18, #21, #22).** The default target-platform
-  resolution uses `JavaSE-21` instead of upstream's `JavaSE-25`; the `master`
-  target profile keeps `JavaSE-25`. Bundle `JavaSE-17` requirements are
-  unchanged. The documentation builds of the three `*.doc.isv` bundles now fail
-  when Javadoc fails (#22).
+- **Target platform environment (#18, #21, #22).** Target-platform resolution
+  keeps upstream's `JavaSE-25` for the default and `master` targets; the
+  `2024-09` baseline target now resolves with `JavaSE-21` (upstream used
+  `JavaSE-25` for every target). The `eclipse-run` step of the `promotion`
+  module uses `JavaSE-21` (upstream: `JavaSE-25`). Bundle `JavaSE-17`
+  requirements are unchanged. The documentation builds of the three
+  `*.doc.isv` bundles now fail when Javadoc fails (#22).
 - **Opt-in `chromellm-advice` profile (#31, #32).** It asks a local ChromeLLM
   engine for build advice before and after each module build. It is off unless
   `-Pchromellm-advice` or `-Dchromellm.advice=true` is given, and it never
