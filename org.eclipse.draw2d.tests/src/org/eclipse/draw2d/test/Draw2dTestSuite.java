@@ -19,6 +19,7 @@ import org.eclipse.draw2d.test.GraphicsClipping.SWTGraphicsClipping;
 import org.eclipse.draw2d.test.GraphicsTest.AWTGraphicsTest;
 import org.eclipse.draw2d.test.GraphicsTest.ScaledGraphicsTest;
 import org.eclipse.draw2d.test.colors.HSLTest;
+import org.eclipse.draw2d.test.m3.M3ValidationRetentionTest;
 
 import org.junit.platform.suite.api.SelectClasses;
 import org.junit.platform.suite.api.Suite;
@@ -43,6 +44,7 @@ import org.junit.platform.suite.api.Suite;
 	DeferredUpdateManagerDamageTest.class,
 	NativeDamageRegionsTest.class,
 	NativeSparseDamageSwtTest.class,
+	M3ValidationRetentionTest.class,
 	LayeredPaneTest.class,
 	ConnectionEndPointMoveTest.class,
 	ViewportConnectionClipTest.class,

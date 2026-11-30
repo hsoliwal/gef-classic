@@ -32,6 +32,8 @@ public final class M3ChildValidation {
 
 	private final M3FigureChildren index;
 	private long[] invalid = new long[1];
+	// A slot remains queued until collection compacts it, even across clear/reuse.
+	private boolean[] pendingQueued = new boolean[16];
 	private final M3IntList pending = new M3IntList();
 	private final M3IntList visit = new M3IntList();
 	private final M3IntList special = new M3IntList();
@@ -60,9 +62,15 @@ public final class M3ChildValidation {
 		if (slot >>> 6 >= invalid.length) {
 			invalid = Arrays.copyOf(invalid, Math.max((slot >>> 6) + 1, invalid.length * 2));
 		}
+		if (slot >= pendingQueued.length) {
+			pendingQueued = Arrays.copyOf(pendingQueued, Math.max(slot + 1, pendingQueued.length * 2));
+		}
 		if (!flagged(slot)) {
 			invalid[slot >>> 6] |= 1L << slot;
-			pending.add(slot);
+			if (!pendingQueued[slot]) {
+				pendingQueued[slot] = true;
+				pending.add(slot);
+			}
 			marks++;
 		}
 	}
@@ -102,6 +110,8 @@ public final class M3ChildValidation {
 				if (labels[s] > cursor && (index.slots.trust(s) & M3FigureTrust.VALIDATE) != 0) {
 					visit.add(s);
 				}
+			} else {
+				pendingQueued[s] = false;
 			}
 		}
 		while (pending.size() > kept) {
