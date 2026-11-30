@@ -277,6 +277,7 @@ jobs:
         import json
         import os
         from pathlib import Path
+        import xml.etree.ElementTree as ET
 
         source = Path(os.environ['RUNNER_TEMP']) / 'swt-release-tools/tools/release/readiness.py'
         spec = importlib.util.spec_from_file_location('swt_readiness', source)
@@ -288,6 +289,23 @@ jobs:
             if counts['failures'] or counts['errors']:
                 raise SystemExit('Failed tests: ' + name)
             print(json.dumps({'bundle': name, **counts}))
+        # The Draw2D suite must actually run the recycled-slot regression,
+        # not just compile it or report a passing empty suite.
+        required = {'removedAndReaddedChildrenNeverDuplicateQueuedSlots': 1,
+                    'invalidationCyclesCompactAndCanQueueAgain': 1}
+        observed = {}
+        for report in sorted(Path('org.eclipse.draw2d.tests/target/surefire-reports').glob('TEST-*.xml')):
+            root = ET.parse(report).getroot()
+            for case in root.iter('testcase'):
+                if case.attrib.get('classname', '') != 'org.eclipse.draw2d.test.m3.M3ValidationRetentionTest':
+                    continue
+                name = case.attrib.get('name', '')
+                observed[name] = observed.get(name, 0) + 1
+                if any(case.find(tag) is not None for tag in ('error', 'failure', 'skipped')):
+                    raise SystemExit(f'GEF validation regression did not pass: {name}')
+        if observed != required:
+            raise SystemExit(f'Expected exactly two executed validator methods: {observed}')
+        print('M3ValidationRetentionTest 2/2 executed from actual Tycho XML')
         PY
     - name: Require that every test runtime used the qualified report producer
       shell: bash
@@ -425,12 +443,13 @@ jobs:
               for case in root.iter('testcase'):
                   cls = case.attrib.get('classname', '')
                   if cls in ('org.eclipse.draw2d.test.NativeSparseDamageSwtTest',
-                             'org.eclipse.draw2d.test.NativeDamageRegionsTest'):
+                             'org.eclipse.draw2d.test.NativeDamageRegionsTest',
+                             'org.eclipse.draw2d.test.m3.M3ValidationRetentionTest'):
                       key = (cls, case.attrib.get('name', ''))
                       identities[key] = identities.get(key, 0) + 1
                       if any(case.find(tag) is not None
                              for tag in ('error', 'failure', 'skipped')):
-                          raise SystemExit(f'Native damage test not passed: {key}')
+                          raise SystemExit(f'Required Draw2D test not passed: {key}')
           native = [(key, count) for key, count in identities.items()
                     if key[0] == 'org.eclipse.draw2d.test.NativeSparseDamageSwtTest']
           geometry = [(key, count) for key, count in identities.items()
@@ -439,7 +458,16 @@ jobs:
               raise SystemExit('Required native SWT Canvas test not exactly once: ' + str(native))
           if len(geometry) != 5 or any(count != 1 for _, count in geometry):
               raise SystemExit('Required geometry regression methods not exactly once: ' + str(geometry))
-          print('Passed native SWT Canvas and five geometry methods from actual Tycho XML')
+          expected_validation = {
+              'removedAndReaddedChildrenNeverDuplicateQueuedSlots': 1,
+              'invalidationCyclesCompactAndCanQueueAgain': 1,
+          }
+          observed_validation = {key[1]: count for key, count in identities.items()
+                                 if key[0] == 'org.eclipse.draw2d.test.m3.M3ValidationRetentionTest'}
+          if observed_validation != expected_validation:
+              raise SystemExit('Required exact validation queue regression methods: '
+                               + str(observed_validation))
+          print('Passed native SWT Canvas, five geometry and two validation queue methods from actual Tycho XML')
           PY
       - name: Preserve raw source-bound test reports
         if: always()
