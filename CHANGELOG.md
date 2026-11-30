@@ -1,3 +1,304 @@
+# Unreleased fork changes (hsoliwal/gef-classic)
+
+> **Unreleased draft. This is not a release.** No version, release name,
+> update site or date has been decided (see "Open before release"). This
+> section describes the fork. The sections after it, from "GEF Classic 3.30.0"
+> on, are upstream's changelog.
+>
+> - Checked against `master` at `038a5a8e33b3` (merge of #48, 2026-11-30).
+> - Covers the pull requests merged into `master` from #1 to #48 (2026-10-04
+>   to 2026-11-30). Pull requests that only change documentation, agent policy,
+>   CI or proof material are not itemised. GitHub counts 47 merged pull
+>   requests. #6 and #16 were merged into other branches, and #1 and #2 were
+>   merged before the `master` baseline commit `6c47ea1` ("First public release
+>   baseline", 2026-10-07); none of these four is in `master`'s history. #46
+>   was closed without merging. #49 (upstream sync) is open and not covered.
+> - Measured numbers are copied from the pull request named next to them. They
+>   come from the author's headless local runs and are not CI benchmarks.
+
+## Read this first
+
+- **Behaviour changes without any property:**
+  - printed output changes size on systems whose screen DPI is not 96
+    (upstream PR eclipse-gef/gef-classic#992, adopted in #30);
+  - connections whose anchors are scrolled out of view, but whose path crosses
+    the viewport, are now painted (#43);
+  - Zest core requires Draw2d 3.22.0 or later, and disposing a `Graph` disposes
+    its cached label images (upstream PR #1084, adopted in #30);
+  - `MarqueeSelectionTool.setGlobalMarqueeRectangleFigureCreator(null)` now
+    throws `NullPointerException` at the call (#48).
+
+  See "Default behaviour changes" and "Upgrade notes".
+- **Three adopted upstream pull requests are still open upstream** (#992,
+  #1084, #1121). If upstream merges them in a different form, the fork and
+  upstream will differ.
+- **Version numbers can collide with upstream.** The fork keeps upstream's
+  `org.eclipse.*` bundle names and its 3.30 versions; a future upstream 3.30.0
+  release would carry the same feature versions with different content.
+- **No API analysis gate.** The build runs only the p2
+  `compare-version-with-baselines` check, which does not check `@since` tags or
+  minor bumps for new API.
+- **Merged pull requests that describe themselves as unqualified:** #37, #42
+  and #43 are titled DRAFT or HOLD and list native pixel, resource or
+  performance checks as not run. #47 states that the GEF release stays HOLD for
+  the full Windows/GTK/Cocoa native matrix, pixels, resources and performance.
+
+## Open before release
+
+These are owner decisions. These notes do not decide them.
+
+- **Adopted upstream pull requests.** Whether to ship #992 (print scale), #1084
+  (Zest image registry) and #1121 (marquee creator API) while they are still
+  open upstream.
+- **Release name, update site and versions**, given the collision with a
+  future upstream 3.30.0 release described above.
+- **Defaults.** Whether to make the Draw2d viewport mode or sparse native
+  repaint a default. Both are off on `master`.
+- **Upstream sync.** Whether to merge the 4 newer upstream commits before
+  release (#49 is open).
+- **API analysis.** Whether to add an API Tools step to the build. Upstream
+  does not run one in Maven either.
+- **Source-byte check.** The "Draw2D product source-byte admission" workflow
+  pins file hashes that `master` no longer matches (#48 leaves the pins to the
+  owner).
+- **Licensing presentation.** See "Licensing facts". No decision is recorded
+  here.
+- **Placement of these notes.** They are a section of `CHANGELOG.md`, above
+  upstream's entries.
+
+## What the fork is based on
+
+- **Upstream base:** eclipse-gef/gef-classic `master` at `c04183201e49`
+  (2026-11-16, "Correct `@since` version to 3.24 in new `setIconSize` method").
+  That is the 3.30 development stream, after the 3.29.0 release (tag `R_3_29`,
+  2026-09-01).
+- **Not yet in the fork:** 4 later upstream commits (`a1f94cf9a5`,
+  `7c44156d44`, `c376f589a0`, `a3e0737368`, committed 2026-11-18 to
+  2026-11-29), including new `HierarchicalGridLayer` setters for the line width
+  and for the major and minor alpha. #49 proposes to merge them.
+- **Requirements** are unchanged: the bundles keep `JavaSE-17`, and Draw2d
+  accepts SWT 3.126 or later. CI builds and tests on Java 21 and 25.
+
+## Versions
+
+| Bundle or feature | Released in 3.29.0 | Upstream base | Fork `master` |
+|---|---|---|---|
+| `org.eclipse.draw2d` | 3.23.100 | 3.24.0 | 3.24.0 |
+| `org.eclipse.gef` | 3.26.100 | 3.26.200 | **3.27.0** (#48) |
+| `org.eclipse.zest.core` | 1.19.0 | 1.19.100 | 1.19.100 |
+| All 7 features | 3.29.0 | 3.30.0 | 3.30.0 |
+
+- #48 raised `org.eclipse.gef` to 3.27.0 for the new public API in
+  `MarqueeSelectionTool`, and changed its `@since` tags from 3.26 to 3.27.
+- Draw2d needs no minor bump: its only new API in this stream,
+  `Label.setIconSize` (`@since 3.24`), comes from upstream.
+- Zest core needs no minor bump: its new classes are in
+  `org.eclipse.zest.core.widgets.internal`, exported only to
+  `org.eclipse.zest.tests`.
+
+## Draw2d: opt-in viewport mode
+
+Off by default. With `-Ddraw2d.viewport.mode=viewport`, a container with many
+children keeps a child index. Painting, hit testing, validation, `XYLayout` and
+freeform extents then cost work proportional to the visible or changed
+children instead of all children (#14, #15).
+
+- The index lives in the existing `Figure`, `Layer`, `XYLayout`,
+  `AbstractConstraintLayout` and `FreeformHelper` code. No figure, canvas or
+  update manager is replaced.
+- A container whose class overrides `getChildren()` or
+  `getChildrenRevIterable()` is not indexed. A child whose class overrides the
+  bounds, visibility, hit-test or validation methods is answered by the stock
+  code for those questions.
+- Without the property, each hook reduces to one constant test, and Draw2d
+  behaves as upstream.
+
+| Property | Default | Effect |
+|---|---|---|
+| `draw2d.viewport.mode` | unset (`original`) | `viewport` turns the mode on; any other value keeps stock Draw2d |
+| `draw2d.viewport.minChildren` | `64` | child count at which a container gets its index |
+| `draw2d.viewport.trustConstraints` | `false` | `true` lets `XYLayout` skip its snapshot sweep. Only safe when constraints are replaced through `setConstraint`, never changed in place |
+| `draw2d.viewport.verify` | `false` | `true` re-checks every indexed answer against the stock scan and throws `IllegalStateException` on a difference. Meant for test runs |
+
+Measured on a headless figure stack with 100,000 nodes, stock against viewport
+mode:
+
+| Operation | #14 | #15 (after its optimization pass) |
+|---|---|---|
+| `findFigureAt` | 1,906 µs to 1.3 µs | 3.65 ms to 0.6 µs |
+| `findMouseEventTargetAt` | 1,449 µs to 2.6 µs | not re-measured |
+| paint of a 50 x 50 damage | 2.56 ms to 21 µs | 4.35 ms to 0.7 µs |
+| move one node and update | 106 ms to 5.1 to 5.6 ms (48 µs with `trustConstraints`) | 28.4 ms and 3.2 MB to 2.35 ms and 1 KB (0.19 ms with `trustConstraints`) |
+| freeform extent after a move | 3.29 ms to 2.5 to 7 µs | not re-measured |
+| scroll and update | not measured | 24 ms to 53 µs |
+
+- #15 also reports 0 bytes allocated per paint and per hit test in steady
+  state.
+- Both pull requests check the mode with a recorded differential: stock Draw2d
+  and the fork run the same seeded public-API scripts in separate class loaders
+  (24 seeds x 400 steps x 3 variants, identical).
+- Later fixes inside the mode:
+  - **#17:** the retained preferred and dirty slot queues stay bounded across
+    relayouts. With 64 children and 1,000 relayouts, the preferred list grew to
+    64,064 entries and the dirty list to 1,064 before; both stay at 64 after.
+  - **#34:** vacated spatial-hash cells are reclaimed when figures move. With
+    one figure moving over 8,192 positions, the table reached 16,384 slots
+    before and stays at 32 after.
+
+## Draw2d: opt-in sparse native repaint
+
+Off by default. With `-Ddraw2d.native.sparseDamage=true`,
+`DeferredUpdateManager` can send up to 32 separate `Control.redraw` rectangles
+instead of one bounding rectangle (#42).
+
+- It applies only to the exact `DeferredUpdateManager` class with a
+  `NativeGraphicsSource`, and only when the rectangles cover at most 25% of the
+  bounding rectangle.
+- Otherwise it falls back to the stock single-rectangle repaint. It also falls
+  back when a listener replaces the root or the graphics source during the
+  update.
+- **No speedup is claimed.** #42 notes that several `redraw` calls are not one
+  native batch and may be slower on some platforms.
+
+## Default behaviour changes in Draw2d
+
+These apply without any property.
+
+- **Damage aggregation (#7).** An empty clipped contribution no longer becomes
+  the origin of the repaint area. In one offscreen-first scene, the requested
+  graphics bounds shrank from (0, 0, 330, 210) to (320, 200, 10, 10), that is
+  from 69,300 to 100 pixels. This measures the requested repaint area, not
+  frame time.
+- **`Geometry.linesIntersect` (#19; #20 carried the same change).** The
+  orientation test now computes the exact sign for any `int` coordinates,
+  without `BigInteger` and without allocating. Before, signed `long` overflow
+  could misclassify segments near the `int` limits. Against an exact-integer
+  reference, the old code disagreed on 3,909 selected boundary cases. The
+  public signature is unchanged.
+- **`ManhattanConnectionRouter.getDirection` (#35).** The four distances are
+  computed in `long` before subtracting, so very large coordinates no longer
+  pick the wrong anchor side. In 80,000 checks against a `BigInteger`
+  reference, the old code was wrong 7,954 times and the new code never. The tie
+  order (LEFT, UP, DOWN, RIGHT) is unchanged.
+- **Connections crossing nested viewports (#43).**
+  `ViewportAwareConnectionLayerClippingStrategy` used to hide a connection
+  whenever its source or target anchor was outside the nearest common viewport.
+  It now hides it only when the routed polyline does not cross that viewport
+  either. As a result, more connections are painted than upstream paints. The
+  clip is still the common viewport's rectangle; per-fragment clipping is not
+  implemented.
+
+## Upstream pull requests adopted before upstream merged them (#30)
+
+| Upstream PR | State upstream on 2026-11-30 | What it changes |
+|---|---|---|
+| eclipse-gef/gef-classic#992 "Unify print result for all OS" | open | `PrintFigureOperation` scales by the printer DPI divided by 96 instead of by the printer DPI divided by the screen DPI. `PrinterGraphics` scales font heights by the screen DPI divided by 96; the graphics zoom and the printer DPI no longer enter that calculation. **Printed output changes size on systems whose screen DPI is not 96.** |
+| eclipse-gef/gef-classic#1084 "[Zest] Fix memory-leak in GraphLabel when images are cached" | open | The Zest `Graph` now uses its own `LightweightSystem` and an image registry. Images cached by `CachedLabel` are registered there and disposed with the `Graph`, instead of never. `org.eclipse.zest.core` now requires Draw2d 3.22.0 or later (was 3.21.0). |
+| eclipse-gef/gef-classic#1121 "Added Creator Infrastructure for Marquee Selection Feedback Figure" | open | New public API in `MarqueeSelectionTool` (see "New public API"). |
+| eclipse-gef/gef-classic#1210 "Draw images at set icon size in Label" | merged 2026-11-16 | Now identical to upstream (`Label.setIconSize`, `@since 3.24`). |
+
+## New public API
+
+| Bundle | API | `@since` on `master` |
+|---|---|---|
+| `org.eclipse.gef` | `MarqueeSelectionTool.setGlobalMarqueeRectangleFigureCreator(Supplier<? extends IFigure>)` (static) | 3.27 |
+| `org.eclipse.gef` | `MarqueeSelectionTool.setMarqueeRectangleFigureCreator(Supplier<? extends IFigure>)` | 3.27 |
+
+- `createMarqueeRectangleFigure()` returns the instance creator's figure if one
+  is set, otherwise the global creator's. By default, that is the stock marquee
+  figure.
+- The global setter rejects `null` with a `NullPointerException` and keeps the
+  current creator (#48). The instance setter accepts `null`, which means "use
+  the global creator".
+
+No other public or protected API was added, removed or changed:
+
+- New code in Draw2d is in `org.eclipse.draw2d.internal` and the new package
+  `org.eclipse.draw2d.internal.m3`. Both are exported only to friend bundles
+  (`x-friends`).
+- The new Zest classes `GraphLightweightSystem` and `ImageRegistry` are in
+  `org.eclipse.zest.core.widgets.internal`, exported only to
+  `org.eclipse.zest.tests`.
+
+## Build changes
+
+- **Target platform environment (#18, #21, #22).** The default target-platform
+  resolution uses `JavaSE-21` instead of upstream's `JavaSE-25`; the `master`
+  target profile keeps `JavaSE-25`. Bundle `JavaSE-17` requirements are
+  unchanged. The documentation builds of the three `*.doc.isv` bundles now fail
+  when Javadoc fails (#22).
+- **Opt-in `chromellm-advice` profile (#31, #32).** It asks a local ChromeLLM
+  engine for build advice before and after each module build. It is off unless
+  `-Pchromellm-advice` or `-Dchromellm.advice=true` is given, and it never
+  changes the build result.
+- **Test reports (#47).** CI builds the Tycho test booter with a corrected
+  Surefire 3.5.6 reporter, so each report declares one test per executed test
+  case, and the strict report check accepts the Draw2d report.
+
+## Upgrade notes
+
+- **Printing:** expect a different print scale where the screen DPI is not 96
+  (adopted upstream #992).
+- **Zest:** deploy Draw2d 3.22.0 or later with this Zest core. Disposing a
+  `Graph` now disposes its cached label images.
+- **Connections in nested viewports:** connections whose anchors are scrolled
+  out of view but whose path crosses the viewport are now painted (#43).
+- **Marquee creator:** a `null` global creator now fails at the setter instead
+  of at the next marquee drag (#48).
+- **Opt-in modes:** the viewport mode and sparse native repaint stay off unless
+  their system property is set. Set them at JVM start; they are read once.
+
+## Known limitations
+
+- **Shared Zest image registry:** the fallback registry is created with
+  `Display.getDefault()` when its class loads. Labels outside a Zest `Graph`
+  share it, and it is disposed only with that Display.
+- **Viewport mode:**
+  - Containers whose class overrides `getChildren()` or
+    `getChildrenRevIterable()` are not indexed.
+  - `trustConstraints` gives wrong layouts if application code changes a
+    constraint object in place.
+- **Sparse native repaint:** no performance gain is claimed, and pixels have
+  not been compared on any platform (#42).
+- **Nested-viewport connections:** the connection is clipped to the common
+  viewport rectangle, not to each viewport it crosses (#43).
+- **API analysis:** `CachedLabel` in `org.eclipse.zest.core` calls
+  `Figure.internalGetLightweightSystem()`, which is marked `@NoReference`.
+  This comes from upstream PR #1084. API Tools has not been run.
+
+## Licensing facts
+
+Facts only. No licensing decision is recorded here.
+
+- 25 files on `master` contain `Apache-2.0 OR EPL-2.0`; the upstream base has
+  none. 12 of them are in the shipped bundle `org.eclipse.draw2d`
+  (`org/eclipse/draw2d/internal/m3`); the others are tests.
+- `LICENSE`, `NOTICE.md` and the `about.html` files are unchanged from the
+  upstream base. `org.eclipse.draw2d/about.html` describes the content as
+  EPL-2.0.
+- The repository root has a rights notice, `M3-SYNEXIA-RIGHTS.md`.
+
+## Test status at the time of writing
+
+- **Latest completed `master` run:** "GEF Class verification build" run
+  45608814591 on `e9c97e11` (merge of #47) passed after a re-run of its three
+  macOS jobs on 2026-11-28 (attempt 2).
+  - 9 verify jobs: Java 25 on Linux, Windows and macOS against the 2024-09 and
+    master targets, and Java 21 on each OS against the 2024-09 target.
+  - 3 native jobs: Java 21 SWT sparse-redraw jobs on Linux, Windows and macOS.
+    They show that the redraw path runs; they are not a pixel comparison.
+  - "Test Results": 17,746 tests, 0 failures, 0 errors; 187,950 runs, 66 of
+    them skipped. Per bundle (#47): Draw2d 17,577, GEF 46, Zest 123.
+- **#48:** at its head `979db249`, runs 46345341931 (pull request) and
+  46345228500 (push) passed all 13 build jobs with the same test totals. Its
+  final head only restored `DeferredUpdateManager.java` to its earlier bytes.
+  The runs for that head and for the `master` merge `038a5a8e` were still
+  queued when these notes were written.
+- **"Draw2D product source-byte admission"** fails, because
+  `Draw2dTestSuite.java` on `master` no longer matches its pinned hash (#48).
+- **Not covered:** API Tools, pixel comparison, resource and performance
+  measurement, and a signed or promoted build.
+
 # GEF Classic 3.30.0
 
 ## Draw2D
