@@ -5,14 +5,15 @@
 > section describes the fork. The sections after it, from "GEF Classic 3.30.0"
 > on, are upstream's changelog.
 >
-> - Checked against `master` at `038a5a8e33b3` (merge of #48, 2026-11-30).
-> - Covers the pull requests merged into `master` from #1 to #48 (2026-10-04
+> - Checked against `master` at `d1e3f48a2ed9` (merge of #49, 2026-11-30).
+> - Covers the pull requests merged into `master` from #1 to #52 (2026-10-04
 >   to 2026-11-30). Pull requests that only change documentation, agent policy,
->   CI or proof material are not itemised. GitHub counts 47 merged pull
->   requests. #6 and #16 were merged into other branches, and #1 and #2 were
->   merged before the `master` baseline commit `6c47ea1` ("First public release
->   baseline", 2026-10-07); none of these four is in `master`'s history. #46
->   was closed without merging. #49 (upstream sync) is open and not covered.
+>   CI, tests or proof material are not itemised; #52 (CI) is one of them.
+>   GitHub counts 51 merged pull requests. #6 and #16 were merged into other
+>   branches, and #1 and #2 were merged before the `master` baseline commit
+>   `6c47ea1` ("First public release baseline", 2026-10-07); none of these four
+>   is in `master`'s history. #46 was closed without merging. #49 merged
+>   upstream `master` (see "What the fork is based on").
 > - Measured numbers are copied from the pull request named next to them. They
 >   come from the author's headless local runs and are not CI benchmarks.
 
@@ -34,23 +35,25 @@
   upstream will differ.
 - **Version numbers collide with upstream.** The fork keeps upstream's
   `org.eclipse.*` bundle names.
-  - **Bundle:** the fork's `org.eclipse.gef` 3.27.0 (#48) adds the
-    `MarqueeSelectionTool` creator API. Upstream `master` has also raised
-    `org.eclipse.gef` to 3.27.0 (`a1f94cf9a5`, 2026-11-18), for different API:
-    `HierarchicalGridLayer.setLineWidth`, `setMajorAlpha` and `setMinorAlpha`,
-    all `@since 3.27`. The same bundle version therefore carries different API.
-    The open upstream sync #49 would bring upstream's setters in, so that the
-    fork's 3.27.0 would carry both APIs.
+  - **Bundle:** the fork's `org.eclipse.gef` 3.27.0 carries both the
+    `MarqueeSelectionTool` creator API (#48) and upstream's
+    `HierarchicalGridLayer.setLineWidth`, `setMajorAlpha` and `setMinorAlpha`
+    (all `@since 3.27`, merged in #49). Upstream `master` also has
+    `org.eclipse.gef` 3.27.0 (`a1f94cf9a5`, 2026-11-18), but with only the
+    `HierarchicalGridLayer` setters. The same bundle version therefore carries
+    different API in the fork and upstream.
   - **Features:** the fork keeps upstream's 3.30 versions, so a future upstream
     3.30.0 release would carry the same feature versions with different
     content.
 - **No API analysis gate.** The build runs only the p2
   `compare-version-with-baselines` check, which does not check `@since` tags or
   minor bumps for new API.
-- **Merged pull requests that describe themselves as unqualified:** #37, #42
-  and #43 are titled DRAFT or HOLD and list native pixel, resource or
-  performance checks as not run. #47 states that the GEF release stays HOLD for
-  the full Windows/GTK/Cocoa native matrix, pixels, resources and performance.
+- **Merged pull requests that describe themselves as unqualified:** #37, #42,
+  #43, #51 and #52 are titled DRAFT or HOLD. #37, #42 and #43 list native
+  pixel, resource or performance checks as not run; #51 lists source-built
+  native Tycho/JUnit runs on GTK, Win32 and Cocoa as not done. #47 states that
+  the GEF release stays HOLD for the full Windows/GTK/Cocoa native matrix,
+  pixels, resources and performance.
 
 ## Open before release
 
@@ -63,13 +66,14 @@ These are owner decisions. These notes do not decide them.
   version collisions with upstream described above.
 - **Defaults.** Whether to make the Draw2d viewport mode or sparse native
   repaint a default. Both are off on `master`.
-- **Upstream sync.** Whether to merge the 4 newer upstream commits before
-  release (#49 is open).
+- **Upstream sync (done for now).** #49 merged upstream `master` at
+  `a3e0737368`; on 2026-11-30 upstream had no newer commit. Later upstream
+  commits will need another sync before a release.
 - **API analysis.** Whether to add an API Tools step to the build. Upstream
   does not run one in Maven either.
-- **Source-byte check.** The "Draw2D product source-byte admission" workflow
-  pins file hashes that `master` no longer matches (#48 leaves the pins to the
-  owner).
+- **Source-byte check (pins updated).** #52 updated the "Draw2D product
+  source-byte admission" workflow to eight pinned files, and all eight match
+  `master`. The check compares file hashes only.
 - **Licensing presentation.** See "Licensing facts". No decision is recorded
   here.
 - **Placement of these notes.** They are a section of `CHANGELOG.md`, above
@@ -77,32 +81,38 @@ These are owner decisions. These notes do not decide them.
 
 ## What the fork is based on
 
-- **Upstream base:** eclipse-gef/gef-classic `master` at `c04183201e49`
-  (2026-11-16, "Correct `@since` version to 3.24 in new `setIconSize` method").
-  That is the 3.30 development stream, after the 3.29.0 release (tag `R_3_29`,
-  2026-09-01).
-- **Not yet in the fork:** 4 later upstream commits (`a1f94cf9a5`,
-  `7c44156d44`, `c376f589a0`, `a3e0737368`, committed 2026-11-18 to
-  2026-11-29), including new `HierarchicalGridLayer` setters for the line width
-  and for the major and minor alpha, and upstream's own raise of
-  `org.eclipse.gef` to 3.27.0. #49 proposes to merge them.
-- **Requirements** are unchanged: the bundles keep `JavaSE-17`, and Draw2d
-  accepts SWT 3.126 or later. CI builds and tests on Java 21 and 25.
+- **Upstream base:** eclipse-gef/gef-classic `master` at `a3e0737368`
+  (2026-11-29, "Add major and minor alpha setters for HierarchicalGridLayer"),
+  merged into the fork by #49. That is the 3.30 development stream, after the
+  3.29.0 release (tag `R_3_29`, 2026-09-01). On 2026-11-30 upstream `master`
+  had no newer commit.
+- **What #49 brought in** (upstream commits `a1f94cf9a5`, `7c44156d44`,
+  `c376f589a0` and `a3e0737368`):
+  - `HierarchicalGridLayer.setLineWidth`, `setMajorAlpha` and `setMinorAlpha`
+    (`@since 3.27`), with upstream's raise of `org.eclipse.gef` to 3.27.0;
+  - lazy GEF activation during workbench startup: `ColorProviderService` is now
+    a `ServiceTracker` that the GEF bundle activator opens, instead of a
+    declarative-services component. `org.eclipse.gef` therefore declares
+    `Import-Package: org.osgi.util.tracker;version="[1.5,2.0)"` instead of
+    `Service-Component`, and upstream's `ColorProviderServiceTest` is added;
+  - a newer `actions/setup-java` in CI.
+- **Requirements** are otherwise unchanged: the bundles keep `JavaSE-17`, and
+  Draw2d accepts SWT 3.126 or later. CI builds and tests on Java 21 and 25.
 
 ## Versions
 
-| Bundle or feature | Released in 3.29.0 | Upstream base | Upstream `master` (`a3e0737368`) | Fork `master` |
-|---|---|---|---|---|
-| `org.eclipse.draw2d` | 3.23.100 | 3.24.0 | 3.24.0 | 3.24.0 |
-| `org.eclipse.gef` | 3.26.100 | 3.26.200 | 3.27.0 | **3.27.0** (#48) |
-| `org.eclipse.zest.core` | 1.19.0 | 1.19.100 | 1.19.100 | 1.19.100 |
-| All 7 features | 3.29.0 | 3.30.0 | 3.30.0 | 3.30.0 |
+| Bundle or feature | Released in 3.29.0 | Upstream base (`a3e0737368`) | Fork `master` |
+|---|---|---|---|
+| `org.eclipse.draw2d` | 3.23.100 | 3.24.0 | 3.24.0 |
+| `org.eclipse.gef` | 3.26.100 | 3.27.0 | **3.27.0** |
+| `org.eclipse.zest.core` | 1.19.0 | 1.19.100 | 1.19.100 |
+| All 7 features | 3.29.0 | 3.30.0 | 3.30.0 |
 
-- #48 raised `org.eclipse.gef` to 3.27.0 for the new public API in
-  `MarqueeSelectionTool`, and changed its `@since` tags from 3.26 to 3.27.
-- Upstream raised `org.eclipse.gef` to 3.27.0 separately (`a1f94cf9a5`), for
-  the `HierarchicalGridLayer` setters. The two 3.27.0 bundles carry different
-  API until #49 or a later sync merges them.
+- `org.eclipse.gef` 3.27.0: #48 raised it for the new public API in
+  `MarqueeSelectionTool` and changed those `@since` tags from 3.26 to 3.27.
+  Upstream raised it separately (`a1f94cf9a5`) for the `HierarchicalGridLayer`
+  setters. Since #49, the fork's 3.27.0 carries both APIs, while upstream's
+  3.27.0 carries only the setters.
 - Draw2d needs no minor bump: its only new API in this stream,
   `Label.setIconSize` (`@since 3.24`), comes from upstream.
 - Zest core needs no minor bump: its new classes are in
@@ -157,6 +167,12 @@ mode:
   - **#34:** vacated spatial-hash cells are reclaimed when figures move. With
     one figure moving over 8,192 positions, the table reached 16,384 slots
     before and stays at 32 after.
+  - **#51:** the child-validation worklist keeps at most one entry per child
+    slot when children are removed and re-added, or their validity is toggled.
+    In an isolated model of the validator, 50,000 validity toggles left 50,130
+    queue entries before and 130 after. The pull request is titled DRAFT/HOLD
+    and compiled the validator against test-only stand-ins for that model. Its
+    new `M3ValidationRetentionTest` runs in the Draw2d suite.
 
 ## Draw2d: opt-in sparse native repaint
 
@@ -285,9 +301,9 @@ No other public or protected API was added, removed or changed:
 
 Facts only. No licensing decision is recorded here.
 
-- 25 files on `master` contain `Apache-2.0 OR EPL-2.0`; the upstream base has
-  none. 12 of them are in the shipped bundle `org.eclipse.draw2d`
-  (`org/eclipse/draw2d/internal/m3`); the others are tests.
+- 26 source files on `master` contain `Apache-2.0 OR EPL-2.0`; the upstream
+  base has none. 12 of them are in the shipped bundle `org.eclipse.draw2d`
+  (`org/eclipse/draw2d/internal/m3`); the other 14 are tests.
 - `LICENSE`, `NOTICE.md` and the `about.html` files are unchanged from the
   upstream base. `org.eclipse.draw2d/about.html` describes the content as
   EPL-2.0.
@@ -296,21 +312,29 @@ Facts only. No licensing decision is recorded here.
 ## Test status at the time of writing
 
 - **Latest completed `master` run:** "GEF Class verification build" run
-  45608814591 on `e9c97e11` (merge of #47) passed after a re-run of its three
-  macOS jobs on 2026-11-28 (attempt 2).
+  46349630760 on `038a5a8e` (merge of #48) passed all 14 of its jobs.
   - 9 verify jobs: Java 25 on Linux, Windows and macOS against the 2024-09 and
     master targets, and Java 21 on each OS against the 2024-09 target.
   - 3 native jobs: Java 21 SWT sparse-redraw jobs on Linux, Windows and macOS.
     They show that the redraw path runs; they are not a pixel comparison.
   - "Test Results": 17,746 tests, 0 failures, 0 errors; 187,950 runs, 66 of
     them skipped. Per bundle (#47): Draw2d 17,577, GEF 46, Zest 123.
-- **#48:** at its head `979db249`, runs 46345341931 (pull request) and
-  46345228500 (push) passed all 13 build jobs with the same test totals. Its
-  final head only restored `DeferredUpdateManager.java` to its earlier bytes.
-  The runs for that head and for the `master` merge `038a5a8e` were still
-  queued when these notes were written.
-- **"Draw2D product source-byte admission"** fails, because
-  `Draw2dTestSuite.java` on `master` no longer matches its pinned hash (#48).
+- **#49 (upstream sync):** on its head `1a67a57`, 24 of the 26 checks of its
+  push and pull-request runs (46354223760, 46354321612) passed. The other two,
+  the "Java 21 OS macos-latest Target 2024-09 verify" job of each run, had not
+  started when #49 was merged and were still queued at 06:54 UTC on
+  2026-11-30. Neither run has completed, so there is no "Test Results" check
+  for #49 yet.
+- **#51:** on its branch, the verify jobs that had finished (Linux and Windows)
+  passed; they run the Draw2d suite, which now includes
+  `M3ValidationRetentionTest`. Its other verify jobs, macOS among them, were
+  still queued when last checked.
+- **Later `master` commits** (merges of #50, #51, #52 and #49): their runs were
+  still queued or in progress when these notes were written, with no failed
+  job so far.
+- **"Draw2D product source-byte admission":** it failed on #51's head because
+  of a stale pin, and passed on #52's head after #52 updated the pins. All
+  eight pinned files match `master`.
 - **Not covered:** API Tools, pixel comparison, resource and performance
   measurement, and a signed or promoted build.
 
