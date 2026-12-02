@@ -23,7 +23,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify all eight exact source-output SHA-256 receipts
+      - name: Verify all nine exact source-output SHA-256 receipts
         shell: bash
         run: |
           python3 - <<'PY'
@@ -31,9 +31,10 @@ jobs:
           from pathlib import Path
           expected = {
             # Historical original suite: 8405c6ec03db11fd2692b7c3659fa682a0b8d1a62e492afc4f6e2b815331789c.
-            "org.eclipse.draw2d.tests/src/org/eclipse/draw2d/test/Draw2dTestSuite.java": "d6497f3801e8342342a461063baa4bc53177a3ce3c03a9c8720a96f42e50f69a",
+            "org.eclipse.draw2d.tests/src/org/eclipse/draw2d/test/Draw2dTestSuite.java": "8ac2d426d842eef1914b530e73ac6e10c713ea077715d1427ac1a2d396be7dc0",
+            "org.eclipse.draw2d.tests/src/org/eclipse/draw2d/test/m3/M3NestedValidationOrderTest.java": "ac6988ac554ada570805ce01ba4224c5a55f14fa888bb75e2903f2049e6c32cf",
             "org.eclipse.draw2d.tests/src/org/eclipse/draw2d/test/m3/M3ValidationRetentionTest.java": "99ade3a85429269823ecf3991ebaadbf13825af147aefab36686810cf16757cd",
-            "org.eclipse.draw2d/src/org/eclipse/draw2d/internal/m3/M3ChildValidation.java": "8d5946db851d2bcd07fa9e0154cbce67f04611da8bcd025b37b4b54de511ca33",
+            "org.eclipse.draw2d/src/org/eclipse/draw2d/internal/m3/M3ChildValidation.java": "29a517ceca7f23a624643da07e7388a095f71bcb72e238dc692dc6b9d352102c",
             "org.eclipse.draw2d.tests/src/org/eclipse/draw2d/test/NativeDamageRegionsTest.java": "da4434767125063de4f0df8877884f7dfe24f4bb82e593d0caa02beb000893e6",
             "org.eclipse.draw2d.tests/src/org/eclipse/draw2d/test/NativeSparseDamageSwtTest.java": "a7b335b3da4649d4221e8dd4e3e04ec79c1a2cc28cc37ced16c119178296ca26",
             "org.eclipse.draw2d/src/org/eclipse/draw2d/DeferredUpdateManager.java": "680dad27c430162d673a2be5f1a7f453a41e7e4bda0396e077244701c7b421fd",
@@ -44,7 +45,7 @@ jobs:
               actual = hashlib.sha256(Path(path).read_bytes()).hexdigest()
               if actual != wanted:
                   raise SystemExit(f'SOURCE DRIFT: {path} actual={actual} expected={wanted}')
-          print('All eight product source SHA-256 postimage identities PASS.')
+          print('All nine product source SHA-256 postimage identities PASS.')
           print('Canonical OpenRewrite execution NOT_RUN: Synexia is private and')
           print('the public GEF GITHUB_TOKEN cannot read its source.')
           PY
