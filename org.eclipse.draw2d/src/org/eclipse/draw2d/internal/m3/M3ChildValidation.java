@@ -37,6 +37,11 @@ public final class M3ChildValidation {
 	private final M3IntList pending = new M3IntList();
 	private final M3IntList visit = new M3IntList();
 	private final M3IntList special = new M3IntList();
+	// Nested validation must not overwrite the outer pass's candidate cursor.
+	// Allocate per-depth scratch only on first reentry; reuse it thereafter.
+	private M3IntList[] nestedVisits;
+	private M3IntList[] nestedSpecials;
+	private int validationDepth;
 	private int marks;
 	private int validated;
 
@@ -99,16 +104,16 @@ public final class M3ChildValidation {
 	}
 
 	/** Collects the flagged and always-asked children ahead of {@code cursor}, sorted by label. */
-	private void collect(long cursor) {
+	private void collect(long cursor, M3IntList visits, M3IntList specials) {
 		long[] labels = index.slots.labels();
-		visit.clear();
+		visits.clear();
 		int kept = 0;
 		for (int i = 0; i < pending.size(); i++) {
 			int s = pending.get(i);
 			if (flagged(s) && index.slots.figure(s) != null) {
 				pending.set(kept++, s);
 				if (labels[s] > cursor && (index.slots.trust(s) & M3FigureTrust.VALIDATE) != 0) {
-					visit.add(s);
+					visits.add(s);
 				}
 			} else {
 				pendingQueued[s] = false;
@@ -117,39 +122,69 @@ public final class M3ChildValidation {
 		while (pending.size() > kept) {
 			pending.removeLast();
 		}
-		special.clear();
-		index.addSpecial(special, M3FigureTrust.VALIDATE);
-		for (int i = 0; i < special.size(); i++) {
-			if (labels[special.get(i)] > cursor) {
-				visit.add(special.get(i));
+		specials.clear();
+		index.addSpecial(specials, M3FigureTrust.VALIDATE);
+		for (int i = 0; i < specials.size(); i++) {
+			if (labels[specials.get(i)] > cursor) {
+				visits.add(specials.get(i));
 			}
 		}
-		visit.sortBy(labels);
+		visits.sortBy(labels);
 	}
 
 	/** The children loop of Figure.validate. */
 	public void validateChildren() {
-		long cursor = Long.MIN_VALUE;
-		int expected = index.modCount;
+		final int depth = validationDepth++;
+		final int callerValidated = validated;
+		int localValidated = 0;
 		validated = 0;
-		collect(cursor);
-		for (int i = 0; i < visit.size(); i++) {
-			int slot = visit.get(i);
-			IFigure child = index.slots.figure(slot);
-			boolean trusted = (index.slots.trust(slot) & M3FigureTrust.VALIDATE) != 0;
-			cursor = index.slots.labels()[slot];
-			if (trusted && !flagged(slot)) {
-				continue;
+		try {
+			final M3IntList visits;
+			final M3IntList specials;
+			if (depth == 0) {
+				visits = visit;
+				specials = special;
+			} else {
+				final int index = depth - 1;
+				if (nestedVisits == null || index >= nestedVisits.length) {
+					int capacity = Math.max(index + 1,
+							nestedVisits == null ? 1 : nestedVisits.length * 2);
+					nestedVisits = nestedVisits == null ? new M3IntList[capacity]
+							: Arrays.copyOf(nestedVisits, capacity);
+					nestedSpecials = nestedSpecials == null ? new M3IntList[capacity]
+							: Arrays.copyOf(nestedSpecials, capacity);
+				}
+				if (nestedVisits[index] == null) {
+					nestedVisits[index] = new M3IntList();
+					nestedSpecials[index] = new M3IntList();
+				}
+				visits = nestedVisits[index];
+				specials = nestedSpecials[index];
 			}
-			unmark(slot);
-			int before = marks;
-			child.validate();
-			validated++;
-			index.checkUnmodified(expected);
-			if (marks != before) {
-				collect(cursor);
-				i = -1;
+			long cursor = Long.MIN_VALUE;
+			int expected = this.index.modCount;
+			collect(cursor, visits, specials);
+			for (int i = 0; i < visits.size(); i++) {
+				int slot = visits.get(i);
+				IFigure child = this.index.slots.figure(slot);
+				boolean trusted = (this.index.slots.trust(slot) & M3FigureTrust.VALIDATE) != 0;
+				cursor = this.index.slots.labels()[slot];
+				if (trusted && !flagged(slot)) {
+					continue;
+				}
+				unmark(slot);
+				int before = marks;
+				child.validate();
+				validated = ++localValidated;
+				this.index.checkUnmodified(expected);
+				if (marks != before) {
+					collect(cursor, visits, specials);
+					i = -1;
+				}
 			}
+		} finally {
+			validationDepth--;
+			validated = depth == 0 ? localValidated : callerValidated;
 		}
 	}
 }
