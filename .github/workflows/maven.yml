@@ -306,6 +306,24 @@ jobs:
         if observed != required:
             raise SystemExit(f'Expected exactly two executed validator methods: {observed}')
         print('M3ValidationRetentionTest 2/2 executed from actual Tycho XML')
+        expected_nested = {
+            'nestedValidationKeepsOuterUntrustedSiblings': 1,
+            'multipleNestedFramesPreserveIndependentVisitOrders': 1,
+            'failedNestedCallRestoresTheParentValidationFrame': 1,
+        }
+        observed_nested = {}
+        for report in sorted(Path('org.eclipse.draw2d.tests/target/surefire-reports').glob('TEST-*.xml')):
+            xml = ET.parse(report).getroot()
+            for case in xml.iter('testcase'):
+                if case.attrib.get('classname', '') != 'org.eclipse.draw2d.test.m3.M3NestedValidationOrderTest':
+                    continue
+                name = case.attrib.get('name', '')
+                observed_nested[name] = observed_nested.get(name, 0) + 1
+                if any(case.find(tag) is not None for tag in ('error', 'failure', 'skipped')):
+                    raise SystemExit(f'GEF nested validation regression did not pass: {name}')
+        if observed_nested != expected_nested:
+            raise SystemExit(f'Expected exactly three executed nested validator methods: {observed_nested}')
+        print('M3NestedValidationOrderTest 3/3 executed from actual Tycho XML')
         PY
     - name: Require that every test runtime used the qualified report producer
       shell: bash
@@ -444,7 +462,8 @@ jobs:
                   cls = case.attrib.get('classname', '')
                   if cls in ('org.eclipse.draw2d.test.NativeSparseDamageSwtTest',
                              'org.eclipse.draw2d.test.NativeDamageRegionsTest',
-                             'org.eclipse.draw2d.test.m3.M3ValidationRetentionTest'):
+                             'org.eclipse.draw2d.test.m3.M3ValidationRetentionTest',
+                             'org.eclipse.draw2d.test.m3.M3NestedValidationOrderTest'):
                       key = (cls, case.attrib.get('name', ''))
                       identities[key] = identities.get(key, 0) + 1
                       if any(case.find(tag) is not None
@@ -467,7 +486,17 @@ jobs:
           if observed_validation != expected_validation:
               raise SystemExit('Required exact validation queue regression methods: '
                                + str(observed_validation))
-          print('Passed native SWT Canvas, five geometry and two validation queue methods from actual Tycho XML')
+          expected_nested = {
+              'nestedValidationKeepsOuterUntrustedSiblings': 1,
+              'multipleNestedFramesPreserveIndependentVisitOrders': 1,
+              'failedNestedCallRestoresTheParentValidationFrame': 1,
+          }
+          observed_nested = {key[1]: count for key, count in identities.items()
+                             if key[0] == 'org.eclipse.draw2d.test.m3.M3NestedValidationOrderTest'}
+          if observed_nested != expected_nested:
+              raise SystemExit('Required three nested validation callbacks from real Tycho XML: '
+                               + str(observed_nested))
+          print('Passed native SWT Canvas, five geometry, two queue and three nested validation methods from actual Tycho XML')
           PY
       - name: Preserve raw source-bound test reports
         if: always()
