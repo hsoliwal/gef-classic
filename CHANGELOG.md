@@ -5,11 +5,15 @@
 > section describes the fork. The sections after it, from "GEF Classic 3.30.0"
 > on, are upstream's changelog.
 >
-> - Checked against `master` at `d1e3f48a2ed9` (merge of #49, 2026-11-30).
-> - Covers the pull requests merged into `master` from #1 to #52 (2026-10-04
->   to 2026-11-30). Pull requests that only change documentation, agent policy,
->   CI, tests or proof material are not itemised; #52 (CI) is one of them.
->   GitHub counts 51 merged pull requests. #6 and #16 were merged into other
+> - Checked against `master` at `3746c324fb4d` (merge of #55, 2026-12-04).
+>   The previous check was at `d1e3f48a2ed9` (merge of #49, 2026-11-30).
+> - Covers the pull requests merged into `master` from #1 to #55 (2026-10-04
+>   to 2026-12-04). In the topic sections, pull requests that only change
+>   documentation, agent policy, CI, tests or proof material are not itemised;
+>   #52 (CI) is one of them. The section "Changes merged from 2026-11-30 to
+>   2026-12-04" lists every change of #54 and #55, including CI and tests; #53
+>   changed only these notes.
+>   GitHub counts 54 merged pull requests. #6 and #16 were merged into other
 >   branches, and #1 and #2 were merged before the `master` baseline commit
 >   `6c47ea1` ("First public release baseline", 2026-10-07); none of these four
 >   is in `master`'s history. #46 was closed without merging. #49 merged
@@ -49,10 +53,11 @@
   `compare-version-with-baselines` check, which does not check `@since` tags or
   minor bumps for new API.
 - **Merged pull requests that describe themselves as unqualified:** #37, #42,
-  #43, #51 and #52 are titled DRAFT or HOLD. #37, #42 and #43 list native
-  pixel, resource or performance checks as not run; #51 lists source-built
-  native Tycho/JUnit runs on GTK, Win32 and Cocoa as not done. #47 states that
-  the GEF release stays HOLD for the full Windows/GTK/Cocoa native matrix,
+  #43, #51, #52, #54 and #55 are titled DRAFT or HOLD. #37, #42 and #43 list
+  native pixel, resource or performance checks as not run; #51 lists
+  source-built native Tycho/JUnit runs on GTK, Win32 and Cocoa as not done.
+  #55 lists measured UI, heap and latency workloads as not done. #47 states
+  that the GEF release stays HOLD for the full Windows/GTK/Cocoa native matrix,
   pixels, resources and performance.
 
 ## Open before release
@@ -67,13 +72,15 @@ These are owner decisions. These notes do not decide them.
 - **Defaults.** Whether to make the Draw2d viewport mode or sparse native
   repaint a default. Both are off on `master`.
 - **Upstream sync (done for now).** #49 merged upstream `master` at
-  `a3e0737368`; on 2026-11-30 upstream had no newer commit. Later upstream
-  commits will need another sync before a release.
+  `a3e0737368`; on 2026-11-30 and again on 2026-12-04 upstream had no newer
+  commit. Later upstream commits will need another sync before a release.
 - **API analysis.** Whether to add an API Tools step to the build. Upstream
   does not run one in Maven either.
 - **Source-byte check (pins updated).** #52 updated the "Draw2D product
-  source-byte admission" workflow to eight pinned files, and all eight match
-  `master`. The check compares file hashes only.
+  source-byte admission" workflow to eight pinned files. #55 added a ninth,
+  `M3NestedValidationOrderTest.java`, and updated the pins of
+  `M3ChildValidation.java` and `Draw2dTestSuite.java`; the check passed on
+  #55's last head (run 46870231757). It compares file hashes only.
 - **Licensing presentation.** See "Licensing facts". No decision is recorded
   here.
 - **Placement of these notes.** They are a section of `CHANGELOG.md`, above
@@ -173,6 +180,12 @@ mode:
     queue entries before and 130 after. The pull request is titled DRAFT/HOLD
     and compiled the validator against test-only stand-ins for that model. Its
     new `M3ValidationRetentionTest` runs in the Draw2d suite.
+  - **#55:** when a child's `validate()` re-enters its parent's validation
+    synchronously, the outer pass no longer loses a callback. Before, the
+    nested pass overwrote the outer pass's lists, so a sibling whose class
+    overrides validation could be validated one time too few (`ABCC` instead
+    of `ABCBC` in #55's reproduction). See "Changes merged from 2026-11-30 to
+    2026-12-04".
 
 ## Draw2d: opt-in sparse native repaint
 
@@ -265,6 +278,11 @@ No other public or protected API was added, removed or changed:
 - **Test reports (#47).** CI builds the Tycho test booter with a corrected
   Surefire 3.5.6 reporter, so each report declares one test per executed test
   case, and the strict report check accepts the Draw2d report.
+- **Required test methods (#54, #55).** The verification build now also fails
+  unless the Tycho test reports contain the two `M3ValidationRetentionTest`
+  methods (#54) and the three `M3NestedValidationOrderTest` methods (#55),
+  each exactly once and without failure, error or skip, in the Java 21/25
+  matrix and in the three Java 21 native jobs.
 
 ## Upgrade notes
 
@@ -278,6 +296,58 @@ No other public or protected API was added, removed or changed:
   of at the next marquee drag (#48).
 - **Opt-in modes:** the viewport mode and sparse native repaint stay off unless
   their system property is set. Set them at JVM start; they are read once.
+
+## Changes merged from 2026-11-30 to 2026-12-04 (#53 to #55)
+
+#53 changed only these notes. #54 was merged on 2026-11-30 and #55 on
+2026-12-04; both are titled DRAFT/HOLD.
+
+### Fixes
+
+- **Reentrant child validation in viewport mode (#55).**
+  `M3ChildValidation` gives a nested validation pass its own lists, so a
+  synchronous re-entry from a child's `validate()` no longer drops a callback
+  of the outer pass. The scratch lists for nested passes are allocated on the
+  first re-entry and reused; the depth and the `validated()` counter are
+  restored when a nested pass ends, also after an exception. This applies only
+  with `-Ddraw2d.viewport.mode=viewport`; public API is unchanged.
+
+### Performance
+
+- No change in this range claims a speed-up. #55 states that the ordinary,
+  non-reentrant pass keeps its existing lists and allocates nothing extra; it
+  reports no measurement.
+
+### CI and build
+
+- #54: the verification build requires the two `M3ValidationRetentionTest`
+  methods in the Tycho test reports of the Java 21/25 matrix and of the three
+  native jobs (see "Build changes").
+- #55: the same check for the three `M3NestedValidationOrderTest` methods; the
+  source-byte admission workflow pins nine files instead of eight.
+
+### Tests
+
+- #55 adds `M3NestedValidationOrderTest` (three JUnit 5 tests: one nested
+  visit, a deeper nesting, and recovery after an exception in a nested pass)
+  to the Draw2d suite.
+- On #55's last head, both verification runs (46870127726 and 46870231704)
+  passed every job, macOS included, and "Test Results" reported 17,756 tests
+  passing.
+- On #54's last head, "Test Results" reported 17,753 tests passing; the macOS
+  verify jobs were cancelled.
+
+### Known issues and holds
+
+- **No completed `master` run after #55:** the verification build for the
+  merge of #55 (run 47292222764) was queued on 2026-12-04.
+- **macOS jobs on `master`:** every verification build on `master` from the
+  merge of #50 to the merge of #54 concluded as failed only because macOS jobs
+  were cancelled; all other jobs passed (see "Test status").
+- #55's description lists measured UI, heap and latency workloads under
+  re-entry as not done. Its own local checks used test-only stand-ins for
+  `Figure` and the child index; the CI runs on its head (above) used the real
+  classes.
 
 ## Known limitations
 
@@ -301,9 +371,10 @@ No other public or protected API was added, removed or changed:
 
 Facts only. No licensing decision is recorded here.
 
-- 26 source files on `master` contain `Apache-2.0 OR EPL-2.0`; the upstream
+- 27 source files on `master` contain `Apache-2.0 OR EPL-2.0`; the upstream
   base has none. 12 of them are in the shipped bundle `org.eclipse.draw2d`
-  (`org/eclipse/draw2d/internal/m3`); the other 14 are tests.
+  (`org/eclipse/draw2d/internal/m3`); the other 15 are tests, including
+  `M3NestedValidationOrderTest` from #55.
 - `LICENSE`, `NOTICE.md` and the `about.html` files are unchanged from the
   upstream base. `org.eclipse.draw2d/about.html` describes the content as
   EPL-2.0.
@@ -311,6 +382,17 @@ Facts only. No licensing decision is recorded here.
 
 ## Test status at the time of writing
 
+- **Checked on 2026-12-04.** The "GEF Class verification build" runs for the
+  merges of #50, #51, #52, #49, #53 and #54 (runs 46363550109, 46365000613,
+  46365468475, 46368424539, 46370017361 and 46375214294) all concluded as
+  failed, because macOS jobs were cancelled; no job failed.
+  - At the merge of #54 (`87388b6f8630`, run 46375214294, attempt 3), 11 jobs
+    passed and three macOS jobs (Java 25 verify against both targets, and the
+    Java 21 native job) were cancelled. "Test Results" on that commit: all
+    17,753 tests pass. It reports the same at the merges of #49 and #53.
+  - The run for the merge of #55 (`3746c324fb4d`, run 47292222764) was
+    queued.
+- The rest of this section is as written on 2026-11-30.
 - **Latest completed `master` run:** "GEF Class verification build" run
   46349630760 on `038a5a8e` (merge of #48) passed all 14 of its jobs.
   - 9 verify jobs: Java 25 on Linux, Windows and macOS against the 2024-09 and
