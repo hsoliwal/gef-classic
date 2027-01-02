@@ -31,9 +31,11 @@ import org.eclipse.swt.events.MouseEvent;
 import org.eclipse.swt.events.MouseMoveListener;
 import org.eclipse.swt.events.MouseTrackAdapter;
 import org.eclipse.swt.events.MouseTrackListener;
+import org.eclipse.swt.graphics.Color;
 import org.eclipse.swt.graphics.Cursor;
 import org.eclipse.swt.graphics.Font;
 import org.eclipse.swt.graphics.GC;
+import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.widgets.Canvas;
@@ -56,6 +58,7 @@ import org.eclipse.jface.action.MenuManager;
 import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.jface.resource.ImageDescriptor;
 import org.eclipse.jface.resource.JFaceResources;
+import org.eclipse.jface.resource.ResourceManager;
 import org.eclipse.jface.util.IPropertyChangeListener;
 import org.eclipse.jface.util.TransferDropTargetListener;
 import org.eclipse.ui.IMemento;
@@ -71,7 +74,6 @@ import org.eclipse.ui.XMLMemento;
 import org.eclipse.draw2d.Border;
 import org.eclipse.draw2d.Button;
 import org.eclipse.draw2d.ButtonBorder;
-import org.eclipse.draw2d.ColorConstants;
 import org.eclipse.draw2d.Cursors;
 import org.eclipse.draw2d.FocusEvent;
 import org.eclipse.draw2d.FocusListener;
@@ -679,6 +681,12 @@ public class FlyoutPaletteComposite extends Composite {
 		return pViewer != null ? pViewer.getColorProvider() : PaletteColorProvider.INSTANCE;
 	}
 
+	// Graphics colors skip the high contrast substitution of the figure color setters
+	private Color highContrastOr(int systemColor, Color color) {
+		Display display = getDisplay();
+		return display.getHighContrast() ? display.getSystemColor(systemColor) : color;
+	}
+
 	/**
 	 * FlyoutPreferences is used to save/load the preferences for the flyout
 	 * palette.
@@ -1125,14 +1133,13 @@ public class FlyoutPaletteComposite extends Composite {
 		protected static final Border TOOL_TIP_BORDER = new MarginBorder(0, 2, 0, 2);
 		private TextUtilities textUtilities;
 
-		public TitleLabel(boolean isHorizontal) {
-			super(GEFMessages.Palette_Label, InternalImages.getImage(InternalImages.DESC_PALETTE));
+		public TitleLabel(boolean isHorizontal, Image icon) {
+			super(GEFMessages.Palette_Label, icon);
 			setLabelAlignment(PositionConstants.LEFT);
 			setBorder(BORDER);
 			Label tooltip = new Label(getText());
 			tooltip.setBorder(TOOL_TIP_BORDER);
 			setToolTip(tooltip);
-			setForegroundColor(ColorConstants.listForeground);
 		}
 
 		@Override
@@ -1169,6 +1176,8 @@ public class FlyoutPaletteComposite extends Composite {
 			graphics.popState();
 
 			// paint the text and icon
+			graphics.setForegroundColor(
+					highContrastOr(SWT.COLOR_WIDGET_FOREGROUND, getColorProvider().getListForeground()));
 			super.paintFigure(graphics);
 
 			// paint the focus rectangle around the text
@@ -1288,8 +1297,6 @@ public class FlyoutPaletteComposite extends Composite {
 
 				triangle = new Triangle();
 				triangle.setOutline(true);
-				triangle.setBackgroundColor(getColorProvider().getListBackground());
-				triangle.setForegroundColor(getColorProvider().getButtonDarkest());
 				setContents(triangle);
 			}
 
@@ -1297,6 +1304,16 @@ public class FlyoutPaletteComposite extends Composite {
 				if (triangle != null) {
 					triangle.setDirection(direction);
 				}
+			}
+
+			@Override
+			protected void paintChildren(Graphics graphics) {
+				// inherited by the triangle, so they follow theme changes
+				graphics.setBackgroundColor(
+						highContrastOr(SWT.COLOR_WIDGET_BACKGROUND, getColorProvider().getListBackground()));
+				graphics.setForegroundColor(
+						highContrastOr(SWT.COLOR_WIDGET_FOREGROUND, getColorProvider().getButtonDarkest()));
+				super.paintChildren(graphics);
 			}
 
 			@Override
@@ -1348,7 +1365,8 @@ public class FlyoutPaletteComposite extends Composite {
 		}
 
 		private void init(boolean isHorizontal) {
-			final IFigure contents = new TitleLabel(true);
+			final ResourceManager resourceManager = JFaceResources.managerFor(this);
+			final IFigure contents = new TitleLabel(true, resourceManager.create(InternalImages.DESC_PALETTE));
 			contents.setRequestFocusEnabled(true);
 			contents.setFocusTraversable(true);
 			contents.addFocusListener(new FocusListener() {

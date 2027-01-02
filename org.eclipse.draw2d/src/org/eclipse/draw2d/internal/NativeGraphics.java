@@ -230,14 +230,9 @@ public abstract class NativeGraphics extends Graphics {
 	private void checkSharedClipping() {
 		if (sharedClipping) {
 			sharedClipping = false;
-
-			boolean previouslyApplied = (appliedState.relativeClip == currentState.relativeClip);
 			// Fix: currentState.relativeClip can be null and lead to NPE
 			if (currentState.relativeClip != null) {
 				currentState.relativeClip = currentState.relativeClip.getCopy();
-			}
-			if (previouslyApplied) {
-				appliedState.relativeClip = currentState.relativeClip;
 			}
 		}
 	}
@@ -353,7 +348,7 @@ public abstract class NativeGraphics extends Graphics {
 	 */
 	@Override
 	public LineAttributes getLineAttributes() {
-		return currentState.lineAttributes;
+		return SWTGraphics.clone(currentState.lineAttributes);
 	}
 
 	/**

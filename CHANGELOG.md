@@ -420,6 +420,29 @@ Facts only. No licensing decision is recorded here.
 - **Not covered:** API Tools, pixel comparison, resource and performance
   measurement, and a signed or promoted build.
 
+# GEF Classic 3.31.0
+
+## Draw2D
+
+- `ScaledGraphics` and `PrinterGraphics` now scale line dash patterns and
+  dash offsets with the zoom, like the line width, and `getLineAttributes()`
+  returns them unzoomed. Code that scaled dashes itself to compensate for the
+  missing scaling has to drop its own scaling, as the dashes are scaled twice
+  otherwise.
+
+## GEF
+
+- New theming example view (`org.eclipse.gef.examples.theming`) to try out
+  the colors of GEF and the platform in light and dark themes.
+- The flow example (`org.eclipse.gef.examples.flow`) got a modern look with
+  rounded shapes, new SVG icons and colors that follow a switch between the
+  light and dark theme.
+
+## Zest
+
+- Removal of Zest 1.x API. Most noticeably, the LayoutAlgorithm.Zest1 interface
+  and all of its implementations.
+
 # GEF Classic 3.30.0
 
 ## Draw2D
