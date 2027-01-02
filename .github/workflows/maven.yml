@@ -393,6 +393,13 @@ jobs:
       shell: bash
       run: |
         python -c 'import shutil; from pathlib import Path; shutil.rmtree(Path.home() / ".m2/repository/org/eclipse/tycho/org.eclipse.tycho.surefire.osgibooter/5.0.4", ignore_errors=True)'
+    - name: Upload Event File
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      # The reporting workflow expects exactly one artifact of this name, so one matrix leg uploads it.
+      if: always() && matrix.os == 'ubuntu-latest' && matrix.target == 'master'
+      with:
+        name: Event File
+        path: ${{ github.event_path }}
 
   native-sparse-redraw:
     name: Native SWT sparse redraw — Java21 ${{ matrix.os }}

@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: %Plugin.name
 Bundle-SymbolicName: org.eclipse.draw2d;singleton:=true
-Bundle-Version: 3.24.0.qualifier
+Bundle-Version: 3.25.0.qualifier
 Bundle-Vendor: %Plugin.providerName
 Bundle-Localization: plugin
 Export-Package: org.eclipse.draw2d,
@@ -18,6 +18,7 @@ Export-Package: org.eclipse.draw2d,
    org.eclipse.draw2d.examples,
    org.eclipse.draw2d.tests,
    org.eclipse.gef.examples.flow,
+   org.eclipse.gef.examples.shapes,
    org.eclipse.draw2d.svg",
  org.eclipse.draw2d.internal.m3;
   x-friends:="org.eclipse.gef,
